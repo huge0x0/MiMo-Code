@@ -1,10 +1,27 @@
 import {
-  getQuickJS,
+  RELEASE_SYNC,
+  newQuickJSWASMModuleFromVariant,
+  newVariant,
   shouldInterruptAfterDeadline,
   type QuickJSContext,
   type QuickJSDeferredPromise,
   type QuickJSHandle,
 } from "quickjs-emscripten"
+// In Bun-compiled binaries, quickjs-emscripten's WASM loader fails because
+// import.meta.url resolves to a virtual path (B:/~BUN/root/) that fs.readFileSync
+// can't read. Fix: import the .wasm with { type: "file" } so Bun embeds it in
+// compiled binaries, then pass the bytes directly as wasmBinary via newVariant.
+// @ts-expect-error — Bun-specific import attribute
+import quickjsWasmPath from "@jitl/quickjs-wasmfile-release-sync/wasm" with { type: "file" }
+
+let _quickjsMod: Awaited<ReturnType<typeof newQuickJSWASMModuleFromVariant>> | null = null
+async function getQuickJS() {
+  if (_quickjsMod) return _quickjsMod
+  const wasmBinary = await Bun.file(quickjsWasmPath).arrayBuffer()
+  const variant = newVariant(RELEASE_SYNC, { wasmBinary })
+  _quickjsMod = await newQuickJSWASMModuleFromVariant(variant)
+  return _quickjsMod
+}
 
 /** An injected host function: receives already-marshaled JS args, returns a JS value or Promise. */
 export type HostFn = (...args: unknown[]) => unknown | Promise<unknown>
