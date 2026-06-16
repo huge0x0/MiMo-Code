@@ -4,6 +4,7 @@ import type { ModelMessage, Tool as AITool } from "ai"
 import { LLM } from "./llm"
 import { SessionProcessor } from "./processor"
 import * as Session from "./session"
+import { MaxModeStatus } from "./max-mode-status"
 import type { Provider } from "@/provider"
 import type { Agent } from "@/agent/agent"
 import type { MessageV2 } from "./message-v2"
@@ -62,11 +63,19 @@ export type MaxStepInput = {
   /** Number of parallel candidates (default 5). */
   candidates?: number
   /**
+   * Optional list of models for candidates. Models are cycled across
+   * candidates (e.g. 5 candidates, 3 models → A,B,C,A,B). Falls back
+   * to `model` for all candidates when empty or absent.
+   */
+  models?: Provider.Model[]
+  /**
    * Optional hook to surface progress to the UI during the (otherwise
    * invisible) candidate + judge phases. Called with a short English label,
    * or undefined to clear back to a plain busy state.
    */
   setStatus?: (message: string | undefined) => Effect.Effect<void>
+  /** Max mode status service for publishing candidate status events. */
+  maxModeStatus?: MaxModeStatus.Interface
 }
 
 /**
@@ -314,15 +323,69 @@ export const runMaxStep = (input: MaxStepInput): Effect.Effect<SessionProcessor.
     const n = Math.max(1, input.candidates ?? DEFAULT_CANDIDATES)
     const setStatus = (message: string | undefined) =>
       input.setStatus ? input.setStatus(message) : Effect.void
+    const maxModeStatus = input.maxModeStatus
 
     // Total wall-clock of the whole ensemble phase (N parallel candidates +
     // judge), measured from just before the candidates start until just before
     // replay. Shown as the winner's thinking duration.
     const ensembleStartedAt = Date.now()
 
+    // Initialize status tracking for all candidates
+    const candidateStatuses: MaxModeStatus.CandidateStatus[] = Array.from({ length: n }, (_, i) => {
+      const candidateModel = input.models && input.models.length > 0
+        ? input.models[i % input.models.length]
+        : input.model
+      return {
+        index: i,
+        modelID: candidateModel.api.id,
+        providerID: candidateModel.providerID,
+        status: "running" as const,
+        startedAt: ensembleStartedAt,
+      }
+    })
+
+    // Publish initial status
+    if (maxModeStatus) {
+      yield* maxModeStatus.update({
+        sessionID: input.sessionID as any,
+        stepStartedAt: ensembleStartedAt,
+        candidates: candidateStatuses,
+        judgeStatus: "pending",
+      })
+    }
+
     yield* setStatus(`thinking — ${n} candidates`)
+
+    // Run candidates with status tracking
     const results = yield* Effect.all(
-      Array.from({ length: n }, (_, i) => runCandidate(input, i)),
+      Array.from({ length: n }, (_, i) => {
+        // Cycle through models array if provided, otherwise use primary model
+        const candidateModel = input.models && input.models.length > 0
+          ? input.models[i % input.models.length]
+          : input.model
+        return runCandidate({ ...input, model: candidateModel }, i).pipe(
+          Effect.tap((result) =>
+            Effect.sync(() => {
+              candidateStatuses[i] = {
+                ...candidateStatuses[i],
+                status: result !== null ? "completed" : "failed",
+                completedAt: Date.now(),
+              }
+            })
+          ),
+          // Publish status update after each candidate completes
+          Effect.tap(() =>
+            maxModeStatus
+              ? maxModeStatus.update({
+                  sessionID: input.sessionID as any,
+                  stepStartedAt: ensembleStartedAt,
+                  candidates: [...candidateStatuses],
+                  judgeStatus: "pending",
+                })
+              : Effect.void
+          ),
+        )
+      }),
       { concurrency: n },
     )
     const survivors = results.filter((c): c is Candidate => c !== null)
@@ -330,6 +393,7 @@ export const runMaxStep = (input: MaxStepInput): Effect.Effect<SessionProcessor.
     if (survivors.length === 0) {
       log.warn("all candidates failed, falling back to single process")
       yield* setStatus(undefined)
+      if (maxModeStatus) yield* maxModeStatus.complete(input.sessionID as any)
       return yield* input.handle.process({
         user: input.user,
         agent: input.agent,
@@ -345,10 +409,32 @@ export const runMaxStep = (input: MaxStepInput): Effect.Effect<SessionProcessor.
       })
     }
 
+    // Update status to judging phase
+    if (maxModeStatus) {
+      yield* maxModeStatus.update({
+        sessionID: input.sessionID as any,
+        stepStartedAt: ensembleStartedAt,
+        candidates: [...candidateStatuses],
+        judgeStatus: "running",
+      })
+    }
+
     yield* setStatus(`judging ${survivors.length} candidates`)
     const { pick, usage: judgeUsage } = yield* judge(input, survivors)
     const winner = survivors[pick]
     log.info("max step", { candidates: n, survivors: survivors.length, winner: pick, toolCalls: winner.toolCalls.length })
+
+    // Update status with winner
+    if (maxModeStatus) {
+      yield* maxModeStatus.update({
+        sessionID: input.sessionID as any,
+        stepStartedAt: ensembleStartedAt,
+        candidates: [...candidateStatuses],
+        judgeStatus: "completed",
+        judgeCompletedAt: Date.now(),
+        winnerIndex: pick,
+      })
+    }
 
     // The winner's own usage is what actually enters history, so it (and only
     // it) must drive the message's `tokens` — that field feeds the context
@@ -377,6 +463,7 @@ export const runMaxStep = (input: MaxStepInput): Effect.Effect<SessionProcessor.
     // Clear the max-mode label before replay so the winner streams under the
     // normal busy state.
     yield* setStatus(undefined)
+    if (maxModeStatus) yield* maxModeStatus.complete(input.sessionID as any)
     return yield* input.handle.replay({
       reasoning: winner.reasoning,
       reasoningMetadata: winner.reasoningMetadata,

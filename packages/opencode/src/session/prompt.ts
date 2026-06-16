@@ -63,6 +63,7 @@ import { Permission } from "@/permission"
 import { SessionStatus } from "./status"
 import { LLM } from "./llm"
 import { MaxMode } from "./max-mode"
+import { MaxModeStatus } from "./max-mode-status"
 import { Shell } from "@/shell/shell"
 import { AppFileSystem } from "@mimo-ai/shared/filesystem"
 import { Truncate } from "@/tool"
@@ -227,6 +228,7 @@ export const layer = Layer.effect(
     const llm = yield* LLM.Service
     const actorRegistry = yield* ActorRegistry.Service
     const inbox = yield* Inbox.Service
+    const maxModeStatus = yield* MaxModeStatus.Service
 
     // Track sessions that have already shown the "loaded instructions" toast so we
     // surface it once per primary session rather than on every run-loop turn.
@@ -2837,6 +2839,15 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const useMaxMode =
               agent.name === MaxMode.MAX_MODE_AGENT && maxModeCfg !== undefined && format.type !== "json_schema"
 
+            // Resolve model refs for max mode candidates if configured
+            const resolvedCandidateModels = useMaxMode && maxModeCfg?.models?.length
+              ? yield* Effect.forEach(maxModeCfg.models, (ref) =>
+                  provider.resolveModelRef(ref, model.providerID).pipe(
+                    Effect.catch(() => Effect.succeed(model)), // fallback to primary model on error
+                  )
+                )
+              : undefined
+
             const processArgs = {
               user: lastUser,
               agent,
@@ -2862,8 +2873,10 @@ NOTE: At any point in time through this workflow you should feel free to ask the
                   handle,
                   llm,
                   candidates: maxModeCfg?.candidates,
+                  models: resolvedCandidateModels,
                   setStatus: (message) =>
                     status.set(sessionID, message ? { type: "busy", message } : { type: "busy" }),
+                  maxModeStatus,
                 })
               : yield* handle.process(processArgs)
 
@@ -3295,6 +3308,7 @@ export const defaultLayer = Layer.suspend(() =>
     Layer.provide(Plugin.defaultLayer),
     Layer.provide(Session.defaultLayer),
     Layer.provide(SessionRevert.defaultLayer),
+    Layer.provide(MaxModeStatus.defaultLayer),
     Layer.provide(
       Layer.mergeAll(
         Config.defaultLayer,

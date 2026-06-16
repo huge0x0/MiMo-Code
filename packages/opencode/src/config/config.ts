@@ -378,6 +378,10 @@ const InfoSchema = Schema.Struct({
           candidates: Schema.optional(PositiveInt).annotate({
             description: "Number of parallel reasoning candidates per step in max mode (default 5).",
           }),
+          models: Schema.optional(Schema.Array(Schema.String)).annotate({
+            description:
+              "List of model refs for candidates (e.g. ['mimo-v2.5-pro', 'gpt-4o']). Models are cycled across candidates; excess candidates reuse models. Falls back to primary model if empty.",
+          }),
         }),
       ).annotate({
         description:

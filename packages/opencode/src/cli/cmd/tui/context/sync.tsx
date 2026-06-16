@@ -85,6 +85,24 @@ export type SessionGoal = {
   lastMessageID?: string
 }
 
+export type MaxModeCandidateStatus = {
+  index: number
+  modelID: string
+  providerID: string
+  status: "running" | "completed" | "failed"
+  startedAt: number
+  completedAt?: number
+}
+
+export type MaxModeStepStatus = {
+  sessionID: string
+  stepStartedAt: number
+  candidates: MaxModeCandidateStatus[]
+  judgeStatus: "pending" | "running" | "completed"
+  judgeCompletedAt?: number
+  winnerIndex?: number
+}
+
 export type ActorEntry = {
   actor_id: string
   session_id: string
@@ -185,6 +203,9 @@ export const { use: useSync, provider: SyncProvider } = createSimpleContext({
       workflow: {
         [runID: string]: WorkflowRun
       }
+      max_mode_status: {
+        [sessionID: string]: MaxModeStepStatus
+      }
     }>({
       provider_next: {
         all: [],
@@ -218,6 +239,7 @@ export const { use: useSync, provider: SyncProvider } = createSimpleContext({
       vcs: undefined,
       actor: {},
       workflow: {},
+      max_mode_status: {},
     })
 
     const event = useEvent()
@@ -621,6 +643,27 @@ export const { use: useSync, provider: SyncProvider } = createSimpleContext({
         case "workflow.finished": {
           if (!store.workflow[event.properties.runID]) break
           setStore("workflow", event.properties.runID, "status", event.properties.status)
+          break
+        }
+
+        case "max-mode.step.update": {
+          const status = event.properties
+          setStore("max_mode_status", status.sessionID, {
+            sessionID: status.sessionID,
+            stepStartedAt: status.stepStartedAt,
+            candidates: status.candidates,
+            judgeStatus: status.judgeStatus,
+            judgeCompletedAt: status.judgeCompletedAt,
+            winnerIndex: status.winnerIndex,
+          })
+          break
+        }
+
+        case "max-mode.step.complete": {
+          const sid = event.properties.sessionID
+          if (store.max_mode_status[sid]) {
+            setStore("max_mode_status", sid, undefined!)
+          }
           break
         }
       }

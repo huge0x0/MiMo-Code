@@ -30,6 +30,7 @@ import { LocalProvider, useLocal } from "@tui/context/local"
 import { DialogModel, useConnected } from "@tui/component/dialog-model"
 import { DialogMcp } from "@tui/component/dialog-mcp"
 import { DialogStatus } from "@tui/component/dialog-status"
+import { DialogMaxMode } from "@tui/component/dialog-max-mode"
 import { DialogWorktree } from "@tui/component/dialog-worktree"
 import { DialogThemeList } from "@tui/component/dialog-theme-list"
 import { DialogImageList } from "@tui/component/dialog-image-list"
@@ -670,6 +671,18 @@ function App(props: { onSnapshot?: () => Promise<string[]> }) {
       },
       onSelect: () => {
         dialog.replace(() => <DialogStatus />)
+      },
+      category: "system",
+    },
+    {
+      title: "Max Mode Candidates",
+      value: "opencode.max-mode",
+      slash: {
+        name: "maxmode",
+        aliases: ["mm"],
+      },
+      onSelect: () => {
+        dialog.replace(() => <DialogMaxMode />)
       },
       category: "system",
     },

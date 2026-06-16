@@ -867,6 +867,71 @@ export type EventPtyDeleted = {
   }
 }
 
+export type EventWorkflowPhase = {
+  type: "workflow.phase"
+  properties: {
+    sessionID: string
+    runID: string
+    title: string
+  }
+}
+
+export type EventWorkflowLog = {
+  type: "workflow.log"
+  properties: {
+    sessionID: string
+    runID: string
+    message: string
+  }
+}
+
+export type EventWorkflowStarted = {
+  type: "workflow.started"
+  properties: {
+    sessionID: string
+    runID: string
+    name: string
+  }
+}
+
+export type EventWorkflowFinished = {
+  type: "workflow.finished"
+  properties: {
+    sessionID: string
+    runID: string
+    status: "completed" | "failed" | "cancelled"
+    error?: string
+  }
+}
+
+export type MaxModeCandidateStatus = {
+  index: number
+  modelID: string
+  providerID: string
+  status: "running" | "completed" | "failed"
+  startedAt: number
+  completedAt?: number
+}
+
+export type EventMaxModeStepUpdate = {
+  type: "max-mode.step.update"
+  properties: {
+    sessionID: string
+    stepStartedAt: number
+    candidates: MaxModeCandidateStatus[]
+    judgeStatus: "pending" | "running" | "completed"
+    judgeCompletedAt?: number
+    winnerIndex?: number
+  }
+}
+
+export type EventMaxModeStepComplete = {
+  type: "max-mode.step.complete"
+  properties: {
+    sessionID: string
+  }
+}
+
 export type EventWorkspaceReady = {
   type: "workspace.ready"
   properties: {
@@ -1561,6 +1626,12 @@ export type GlobalEvent = {
     | EventPtyUpdated
     | EventPtyExited
     | EventPtyDeleted
+    | EventWorkflowPhase
+    | EventWorkflowLog
+    | EventWorkflowStarted
+    | EventWorkflowFinished
+    | EventMaxModeStepUpdate
+    | EventMaxModeStepComplete
     | EventWorkspaceReady
     | EventWorkspaceFailed
     | EventWorkspaceRestore
@@ -2712,6 +2783,12 @@ export type Event =
   | EventPtyUpdated
   | EventPtyExited
   | EventPtyDeleted
+  | EventWorkflowPhase
+  | EventWorkflowLog
+  | EventWorkflowStarted
+  | EventWorkflowFinished
+  | EventMaxModeStepUpdate
+  | EventMaxModeStepComplete
   | EventWorkspaceReady
   | EventWorkspaceFailed
   | EventWorkspaceRestore
