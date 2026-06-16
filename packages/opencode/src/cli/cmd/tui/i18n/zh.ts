@@ -308,6 +308,7 @@ export const dict = {
   "tui.command.session.parent.title": "返回父会话",
   "tui.command.session.child_next.title": "下一个子会话",
   "tui.command.session.child_previous.title": "上一个子会话",
+  "tui.command.session.subagents_current.title": "当前轮次子代理",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "清空提示框",

@@ -381,6 +381,7 @@ export const dict = {
   "tui.command.session.parent.title": "Ir a la sesión padre",
   "tui.command.session.child_next.title": "Sesión hija siguiente",
   "tui.command.session.child_previous.title": "Sesión hija anterior",
+  "tui.command.session.subagents_current.title": "Subagentes del turno actual",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "Vaciar entrada",

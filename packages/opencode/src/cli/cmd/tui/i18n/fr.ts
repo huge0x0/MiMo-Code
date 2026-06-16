@@ -370,6 +370,7 @@ export const dict = {
   "tui.command.session.parent.title": "Aller à la session parente",
   "tui.command.session.child_next.title": "Session enfant suivante",
   "tui.command.session.child_previous.title": "Session enfant précédente",
+  "tui.command.session.subagents_current.title": "Sous-agents du tour actuel",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "Vider l'invite",

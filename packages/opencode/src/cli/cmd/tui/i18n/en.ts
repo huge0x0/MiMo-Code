@@ -315,6 +315,7 @@ export const dict: Record<string, string> = {
   "tui.command.session.parent.title": "Go to parent session",
   "tui.command.session.child_next.title": "Next child session",
   "tui.command.session.child_previous.title": "Previous child session",
+  "tui.command.session.subagents_current.title": "Current turn subagents",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "Clear prompt",

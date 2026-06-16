@@ -385,6 +385,7 @@ export const dict = {
   "tui.command.session.parent.title": "Перейти в родительскую сессию",
   "tui.command.session.child_next.title": "Следующая дочерняя сессия",
   "tui.command.session.child_previous.title": "Предыдущая дочерняя сессия",
+  "tui.command.session.subagents_current.title": "Субагенты текущего хода",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "Очистить ввод",

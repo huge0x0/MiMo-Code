@@ -322,6 +322,7 @@ export const dict = {
   "tui.command.session.parent.title": "親セッションへ戻る",
   "tui.command.session.child_next.title": "次の子セッション",
   "tui.command.session.child_previous.title": "前の子セッション",
+  "tui.command.session.subagents_current.title": "現在のターンのサブエージェント",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "プロンプトをクリア",

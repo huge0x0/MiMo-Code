@@ -308,6 +308,7 @@ export const dict = {
   "tui.command.session.parent.title": "返回父工作階段",
   "tui.command.session.child_next.title": "下一個子工作階段",
   "tui.command.session.child_previous.title": "上一個子工作階段",
+  "tui.command.session.subagents_current.title": "當前輪次子代理",
 
   // Prompt commands
   "tui.command.prompt.clear.title": "清空輸入框",
