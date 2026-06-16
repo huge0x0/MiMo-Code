@@ -3,13 +3,21 @@ import { useRoute } from "@tui/context/route"
 import { useSync } from "@tui/context/sync"
 import { createMemo } from "solid-js"
 
-export function DialogSubagent(props: { sessionID: string }) {
+export function DialogSubagent(props: { sessionID: string; currentTurnOnly?: boolean }) {
   const route = useRoute()
   const sync = useSync()
+
+  const currentTurnCutoff = createMemo(() => {
+    if (!props.currentTurnOnly) return 0
+    const mainMsgs = sync.data.message[props.sessionID]?.["main"] ?? []
+    const lastUser = mainMsgs.findLast((m) => m.role === "user")
+    return lastUser?.time.created ?? 0
+  })
 
   const actors = createMemo(() =>
     (sync.data.actor[props.sessionID] ?? [])
       .filter((a) => a.mode === "subagent" || a.mode === "peer")
+      .filter((a) => !props.currentTurnOnly || a.time_created >= currentTurnCutoff())
       .toSorted((a, b) => a.time_created - b.time_created),
   )
 
@@ -43,5 +51,5 @@ export function DialogSubagent(props: { sessionID: string }) {
     }))
   })
 
-  return <DialogSelect title="Subagents" options={options()} />
+  return <DialogSelect title={props.currentTurnOnly ? "Current Turn Subagents" : "Subagents"} options={options()} />
 }

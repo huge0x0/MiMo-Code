@@ -1014,6 +1014,15 @@ export function Session() {
         dialog.clear()
       },
     },
+    {
+      title: t("tui.command.session.subagents_current.title"),
+      value: "session.subagents.current",
+      keybind: "session_subagents_current",
+      category: "session",
+      onSelect: (dialog) => {
+        dialog.replace(() => <DialogSubagent sessionID={route.sessionID} currentTurnOnly />)
+      },
+    },
   ])
 
   const revertInfo = createMemo(() => session()?.revert)
