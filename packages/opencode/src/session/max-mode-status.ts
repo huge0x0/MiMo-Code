@@ -5,6 +5,12 @@ import { SessionID } from "./schema"
 import { Effect, Layer, Context } from "effect"
 import z from "zod"
 
+export const CandidateToolCall = z.object({
+  toolName: z.string(),
+  input: z.record(z.string(), z.any()),
+})
+export type CandidateToolCall = z.infer<typeof CandidateToolCall>
+
 export const CandidateStatus = z.object({
   index: z.number(),
   modelID: z.string(),
@@ -12,6 +18,9 @@ export const CandidateStatus = z.object({
   status: z.enum(["running", "completed", "failed"]),
   startedAt: z.number(),
   completedAt: z.number().optional(),
+  reasoning: z.string().optional(),
+  text: z.string().optional(),
+  toolCalls: z.array(CandidateToolCall).optional(),
 })
 export type CandidateStatus = z.infer<typeof CandidateStatus>
 

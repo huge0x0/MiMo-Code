@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import * as Stream from "effect/Stream"
 import { runCandidate, judge, type MaxStepInput } from "../../src/session/max-mode"
+import { SessionID } from "../../src/session/schema"
 import type { LLM } from "../../src/session/llm"
 
 /**
@@ -49,7 +50,7 @@ function baseInput(llm: LLM.Interface): MaxStepInput {
     user: {} as any,
     agent: {} as any,
     model: {} as any,
-    sessionID: "ses_test",
+    sessionID: "ses_test" as SessionID,
     system: [],
     messages: [],
     tools: {},

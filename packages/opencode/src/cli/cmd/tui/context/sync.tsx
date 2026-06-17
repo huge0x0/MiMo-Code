@@ -92,6 +92,9 @@ export type MaxModeCandidateStatus = {
   status: "running" | "completed" | "failed"
   startedAt: number
   completedAt?: number
+  reasoning?: string
+  text?: string
+  toolCalls?: { toolName: string; input: Record<string, any> }[]
 }
 
 export type MaxModeStepStatus = {
@@ -662,7 +665,9 @@ export const { use: useSync, provider: SyncProvider } = createSimpleContext({
         case "max-mode.step.complete": {
           const sid = event.properties.sessionID
           if (store.max_mode_status[sid]) {
-            setStore("max_mode_status", sid, undefined!)
+            setStore("max_mode_status", produce((prev) => {
+              delete prev[sid]
+            }))
           }
           break
         }

@@ -2,7 +2,71 @@ import { TextAttributes } from "@opentui/core"
 import { useTheme } from "../context/theme"
 import { useDialog } from "@tui/ui/dialog"
 import { useSync, type MaxModeCandidateStatus } from "@tui/context/sync"
-import { For, Match, Switch, Show, createMemo } from "solid-js"
+import { For, Show, createMemo, createSignal } from "solid-js"
+
+function CandidateDetail(props: { candidate: MaxModeCandidateStatus }) {
+  const { theme } = useTheme()
+  const [expanded, setExpanded] = createSignal(false)
+
+  const hasContent = () =>
+    (props.candidate.text && props.candidate.text.length > 0) ||
+    (props.candidate.reasoning && props.candidate.reasoning.length > 0) ||
+    (props.candidate.toolCalls && props.candidate.toolCalls.length > 0)
+
+  const truncate = (s: string, max: number) =>
+    s.length > max ? s.slice(0, max) + "..." : s
+
+  return (
+    <box paddingLeft={2}>
+      <text
+        fg={theme.textMuted}
+        onMouseUp={() => setExpanded(!expanded())}
+      >
+        {expanded() ? "▼" : "▶"} details
+      </text>
+      <Show when={expanded()}>
+        <box paddingLeft={1} gap={0}>
+          <Show when={props.candidate.reasoning && props.candidate.reasoning.length > 0}>
+            <box gap={0}>
+              <text fg={theme.textMuted} attributes={TextAttributes.BOLD}>
+                Reasoning:
+              </text>
+              <text fg={theme.text} wrapMode="word">
+                {truncate(props.candidate.reasoning!, 500)}
+              </text>
+            </box>
+          </Show>
+
+          <Show when={props.candidate.text && props.candidate.text.length > 0}>
+            <box gap={0}>
+              <text fg={theme.textMuted} attributes={TextAttributes.BOLD}>
+                Text:
+              </text>
+              <text fg={theme.text} wrapMode="word">
+                {truncate(props.candidate.text!, 500)}
+              </text>
+            </box>
+          </Show>
+
+          <Show when={props.candidate.toolCalls && props.candidate.toolCalls.length > 0}>
+            <box gap={0}>
+              <text fg={theme.textMuted} attributes={TextAttributes.BOLD}>
+                Tool calls:
+              </text>
+              <For each={props.candidate.toolCalls}>
+                {(tc) => (
+                  <text fg={theme.text} wrapMode="word">
+                    {"  "}{tc.toolName}({truncate(JSON.stringify(tc.input), 120)})
+                  </text>
+                )}
+              </For>
+            </box>
+          </Show>
+        </box>
+      </Show>
+    </box>
+  )
+}
 
 export function DialogMaxMode() {
   const sync = useSync()
@@ -81,34 +145,39 @@ export function DialogMaxMode() {
               </text>
               <For each={status().candidates}>
                 {(candidate) => (
-                  <box flexDirection="row" gap={1} paddingLeft={1}>
-                    <text
-                      flexShrink={0}
-                      style={{ fg: getStatusColor(candidate.status) }}
-                    >
-                      •
-                    </text>
-                    <text fg={theme.text} wrapMode="word">
-                      <b>#{candidate.index + 1}</b>{" "}
-                      <span style={{ fg: theme.textMuted }}>
-                        {candidate.providerID}/{candidate.modelID}
-                      </span>{" "}
-                      <span style={{ fg: getStatusColor(candidate.status) }}>
-                        {getStatusLabel(candidate.status)}
-                      </span>
-                      {candidate.status !== "running" && (
+                  <box gap={0}>
+                    <box flexDirection="row" gap={1} paddingLeft={1}>
+                      <text
+                        flexShrink={0}
+                        style={{ fg: getStatusColor(candidate.status) }}
+                      >
+                        •
+                      </text>
+                      <text fg={theme.text} wrapMode="word">
+                        <b>#{candidate.index + 1}</b>{" "}
                         <span style={{ fg: theme.textMuted }}>
-                          {" "}
-                          ({formatDuration(candidate.startedAt, candidate.completedAt)})
+                          {candidate.providerID}/{candidate.modelID}
+                        </span>{" "}
+                        <span style={{ fg: getStatusColor(candidate.status) }}>
+                          {getStatusLabel(candidate.status)}
                         </span>
-                      )}
-                      {candidate.status === "running" && (
-                        <span style={{ fg: theme.textMuted }}>
-                          {" "}
-                          ({formatDuration(candidate.startedAt)})
-                        </span>
-                      )}
-                    </text>
+                        {candidate.status !== "running" && (
+                          <span style={{ fg: theme.textMuted }}>
+                            {" "}
+                            ({formatDuration(candidate.startedAt, candidate.completedAt)})
+                          </span>
+                        )}
+                        {candidate.status === "running" && (
+                          <span style={{ fg: theme.textMuted }}>
+                            {" "}
+                            ({formatDuration(candidate.startedAt)})
+                          </span>
+                        )}
+                      </text>
+                    </box>
+                    <Show when={candidate.status !== "running"}>
+                      <CandidateDetail candidate={candidate} />
+                    </Show>
                   </box>
                 )}
               </For>

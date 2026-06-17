@@ -2843,7 +2843,13 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             const resolvedCandidateModels = useMaxMode && maxModeCfg?.models?.length
               ? yield* Effect.forEach(maxModeCfg.models, (ref) =>
                   provider.resolveModelRef(ref, model.providerID).pipe(
-                    Effect.catch(() => Effect.succeed(model)), // fallback to primary model on error
+                    Effect.catch((e: unknown) => {
+                      log.warn("max mode: failed to resolve model ref, falling back to primary", {
+                        ref,
+                        error: e instanceof Error ? e.message : String(e),
+                      })
+                      return Effect.succeed(model)
+                    }),
                   )
                 )
               : undefined

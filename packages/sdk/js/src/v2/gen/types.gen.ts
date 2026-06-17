@@ -911,6 +911,9 @@ export type MaxModeCandidateStatus = {
   status: "running" | "completed" | "failed"
   startedAt: number
   completedAt?: number
+  reasoning?: string
+  text?: string
+  toolCalls?: { toolName: string; input: Record<string, any> }[]
 }
 
 export type EventMaxModeStepUpdate = {
