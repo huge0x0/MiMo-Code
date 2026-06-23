@@ -132,21 +132,30 @@ A structured `pass` without verifiable evidence (test name, command output, or
 
 ## Model Selection
 
+**Always specify the model explicitly when dispatching a subagent** by passing
+`--model <ref>` on every `actor run`/`actor spawn` call. An omitted `--model`
+inherits the parent session's model — often the most capable and most expensive —
+which silently defeats this section. The tier name (`lite`/`standard`/`ultra`) or
+a literal `provider/model` are both valid refs; see the actor tool's `--model`
+parameter description for resolution details.
+
 Use the least powerful model that can handle each role to conserve cost and increase speed.
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
+**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model (`--model lite`). Most implementation tasks are mechanical when the plan is well-specified. When the task's plan text contains the complete code to write, the implementation is transcription plus testing — the cheapest tier is appropriate.
 
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
+**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model (`--model standard`).
 
-**Architecture, design, and review tasks**: use the most capable available model.
+**Architecture, design, and review tasks**: use the most capable available model (`--model ultra`).
+
+**Turn count beats token price.** Wall-clock and context cost scale with how many turns a subagent takes, and the cheapest models routinely take 2-3× the turns on multi-step work — costing more overall. Use a mid-tier model as the floor for reviewers and for implementers working from prose descriptions. When the task's plan text contains the complete code to write, use the cheapest tier for that implementer. Single-file mechanical fixes also take the cheapest tier.
 
 **Task complexity signals:**
-- Touches 1-2 files with a complete spec → cheap model
-- Touches multiple files with integration concerns → standard model
-- Requires design judgment or broad codebase understanding → most capable model
+- Touches 1-2 files with a complete spec → `--model lite`
+- Touches multiple files with integration concerns → `--model standard`
+- Requires design judgment or broad codebase understanding → `--model ultra`
 
 **Reviewer tier:** Dispatch the spec reviewer at a model tier at least as capable as
-the implementer's. A reviewer weaker than the implementer shares its blind spots and
+the implementer's (`--model ultra` or at minimum match the implementer's tier). A reviewer weaker than the implementer shares its blind spots and
 rubber-stamps the same misreadings; the adversarial value of review comes from the
 reviewer interpreting the spec independently, which a weaker model cannot reliably do.
 
@@ -186,7 +195,7 @@ You: I'm using Subagent-Driven Development to execute this plan.
 Task 1: Hook installation script
 
 [Get Task 1 text and context (already extracted)]
-[Dispatch implementation subagent with full task text + context, bound to its task: actor run general "..." "..." --task T1 — binding auto-starts T1 to in_progress]
+[Dispatch implementation subagent with full task text + context, bound to its task: actor run general "..." "..." --task T1 --model lite — binding auto-starts T1 to in_progress]
 
 Implementer: "Before I begin - should the hook be installed at user or system level?"
 
@@ -200,13 +209,13 @@ Implementer: "Got it. Implementing now..."
   - Committed
 
 [Inject covered spec [Sn] sections as Intent; implementer builds]
-[Dispatch spec reviewer phase 1: spec sections + diff only, no report]
+[Dispatch spec reviewer phase 1: spec sections + diff only, no report — actor run general "..." "..." --model ultra]
 Spec reviewer (phase 1):
   Status: pass
   Claims: [S1 · "install at user level"] in-scope · pass — evidence: test "installs to ~/.config" 5/5
 [Phase 1 all-pass → skip phase 2; gate passes]
 
-[Dispatch code quality reviewer]
+[Dispatch code quality reviewer — actor run general "..." "..." --model ultra]
 Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
 
 [Gate passed → mark Task 1 done: task done T1]
@@ -214,7 +223,7 @@ Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
 Task 2: Recovery modes
 
 [Get Task 2 text and context (already extracted)]
-[Dispatch implementation subagent with full task text + context]
+[Dispatch implementation subagent with full task text + context — actor run general "..." "..." --model standard]
 
 Implementer: [No questions, proceeds]
 Implementer:
@@ -223,7 +232,7 @@ Implementer:
   - Self-review: All good
   - Committed
 
-[Dispatch spec reviewer phase 1: spec sections + diff only, no report]
+[Dispatch spec reviewer phase 1: spec sections + diff only, no report — actor run general "..." "..." --model ultra]
 Spec reviewer (phase 1):
   Status: fail
   Claims:
@@ -239,7 +248,7 @@ Spec reviewer (phase 2): report gives no justification for --json; progress stil
 Spec reviewer (phase 1): Status: pass — all in-scope claims pass with evidence
 [Gate passes]
 
-[Dispatch code quality reviewer]
+[Dispatch code quality reviewer — actor run general "..." "..." --model ultra]
 Code reviewer: Strengths: Solid. Issues (Important): Magic number (100)
 
 [Implementer fixes]
@@ -253,7 +262,7 @@ Code reviewer: ✅ Approved
 ...
 
 [After all tasks]
-[Dispatch final code-reviewer]
+[Dispatch final code-reviewer — actor run general "..." "..." --model ultra]
 Final reviewer: All requirements met, ready to merge
 
 Done!
