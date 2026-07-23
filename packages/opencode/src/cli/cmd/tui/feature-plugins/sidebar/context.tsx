@@ -15,6 +15,7 @@ function View(props: { api: TuiPluginApi; session_id: string }) {
   const theme = () => props.api.theme.current
   const msg = createMemo(() => props.api.state.session.messages(props.session_id))
   const cost = createMemo(() => msg().reduce((sum, item) => sum + (item.role === "assistant" ? item.cost : 0), 0))
+  const totalCost = createMemo(() => props.api.state.session.messagesAll(props.session_id).reduce((sum, item) => sum + (item.role === "assistant" ? item.cost : 0), 0))
 
   const [tick, setTick] = createSignal(Date.now())
 
@@ -91,6 +92,7 @@ function View(props: { api: TuiPluginApi; session_id: string }) {
       <text fg={theme().textMuted}>{state().percent ?? 0}% used</text>
       <Show when={tpsLabel()}>{(label) => <text fg={theme().textMuted}>{label()}</text>}</Show>
       <text fg={theme().textMuted}>{money.format(cost())} spent</text>
+      <text fg={theme().textMuted}>{money.format(totalCost())} total</text>
     </box>
   )
 }

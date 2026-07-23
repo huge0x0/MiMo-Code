@@ -279,6 +279,7 @@ export type TuiState = {
     todo: (sessionID: string) => ReadonlyArray<TuiSidebarTodoItem>
     task: (sessionID: string) => ReadonlyArray<TuiSidebarTaskItem>
     messages: (sessionID: string) => ReadonlyArray<Message>
+    messagesAll: (sessionID: string) => ReadonlyArray<Message>
     status: (sessionID: string) => SessionStatus | undefined
     goal: (sessionID: string) => TuiSidebarGoal | undefined
     cwd: (sessionID: string) => string | undefined

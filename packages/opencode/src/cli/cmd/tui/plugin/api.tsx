@@ -161,6 +161,9 @@ function stateApi(sync: ReturnType<typeof useSync>): TuiPluginApi["state"] {
       messages(sessionID) {
         return sync.data.message[sessionID]?.["main"] ?? []
       },
+      messagesAll(sessionID) {
+        return Object.values(sync.data.message[sessionID] ?? {}).flat()
+      },
       status(sessionID) {
         return sync.data.session_status[sessionID]
       },
