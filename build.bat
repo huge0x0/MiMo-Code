@@ -1,4 +1,4 @@
 @echo off
-cd /d "%~dp0packages\opencode"
-bun run build:dev
+cd /d "%~dp0"
+bun run build:local
 pause
